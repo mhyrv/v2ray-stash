@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-08T08:15:53+00:00",
+  "updated": "2026-12-08T20:31:36+00:00",
   "window_hours": 12,
-  "posts_scanned": 0,
-  "candidates_tested": 128,
-  "alive": 128,
-  "published": 127
+  "posts_scanned": 50,
+  "candidates_tested": 427,
+  "alive": 218,
+  "published": 206
 }
