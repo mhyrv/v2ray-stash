@@ -2,10 +2,10 @@
 
 A self-updating V2Ray subscription. Every 6 hours GitHub Actions:
 
-1. reads the last 12 hours of the Telegram channels/groups listed in `config.yml`
+1. reads the last 24 hours of the Telegram channels/groups listed in `config.yml`
 2. collects `vmess://`, `vless://`, `trojan://` and `ss://` links, both from post text and from subscription links found in posts
 3. starts each config in its own [Xray-core](https://github.com/XTLS/Xray-core) process and fetches a `generate_204` URL **through it** (a real-delay test, like "real delay" in v2rayN)
-4. commits the ones that work, fastest first, to `output/`
+4. commits the ones that work, mixed by exit country, to `output/`
 
 | file | what it is |
 |---|---|
@@ -50,7 +50,7 @@ python src/main.py
 - **The test runs on a GitHub server (USA), not on your connection.** A config that passes is alive and really forwards traffic, but a server or SNI that is blocked where you live can still pass here and fail for you, and the ms values are not your latency. Let your client re-test the subscription itself.
 - **Supported:** vmess, vless (incl. Reality), trojan, shadowsocks, over tcp / ws / grpc / httpupgrade / xhttp / h2 / kcp. **Skipped:** hysteria2, tuic, ss with plugins, quic.
 - Current Xray removed `allowInsecure`, so configs that only work with certificate checks off are dropped.
-- With `keep_previous: true` last run's winners are re-tested each time, so the list does not shrink when channels are quiet. Dead ones fall out automatically.
+- With `keep_previous: false` the list holds only configs from recent posts. Set it to `true` to also re-test last run's winners.
 - Each run commits, which also keeps GitHub from pausing the schedule after 60 days of repo inactivity. If it ever shows as disabled, re-enable it in the Actions tab.
 - If the commit step fails with a 403, enable *Settings → Actions → General → Workflow permissions → Read and write*.
 - Free configs from public channels are run by strangers who can see unencrypted traffic and metadata. Alive does not mean safe, so don't use them for anything sensitive.

@@ -2,6 +2,7 @@
 import base64
 import json
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +24,17 @@ def chat_name(raw):
     for prefix in ("https://", "http://", "t.me/s/", "t.me/", "telegram.me/"):
         s = s.removeprefix(prefix)
     return s.lstrip("@").split("/")[0].split("?")[0]
+
+
+def pick(results, per_country, limit):
+    """results: {key: (ms, country)}. Takes the fastest of each country in turns, so no country fills the list."""
+    groups = {}
+    for key in sorted(results, key=lambda k: results[k][0]):
+        groups.setdefault(results[key][1], []).append(key)
+    picked = []
+    for i in range(per_country):
+        picked += [g[i] for g in groups.values() if i < len(g)]
+    return picked[:limit]
 
 
 def main():
@@ -79,8 +91,10 @@ def main():
     delays = check.run({k: ob for k, (_, ob) in cand.items()},
                        test.get("url", "http://www.gstatic.com/generate_204"),
                        test.get("timeout", 8), test.get("workers", 30))
-    fast = {k: ms for k, ms in delays.items() if ms <= out.get("max_delay_ms", 300)}
-    ranked = sorted(fast, key=fast.get)[: out.get("max_configs", 300)]
+    max_ms = out.get("max_delay_ms", 3000)
+    usable = {k: v for k, v in delays.items() if v[0] <= max_ms}
+    ranked = pick(usable, out.get("per_country", 30), out.get("max_configs", 300))
+    print("alive by country:", dict(Counter(c for _, c in delays.values()).most_common()))
     print(f"{len(delays)} alive, publishing {len(ranked)}")
     if not ranked:
         sys.exit("nothing passed the delay test - leaving the previous output untouched")

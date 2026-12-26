@@ -13,6 +13,7 @@ import requests
 
 XRAY = os.environ.get("XRAY_BIN") or shutil.which("xray")
 BASE_PORT = 20000
+TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
 
 
 def _wait_port(port, proc, wait=4.0):
@@ -47,8 +48,21 @@ def _delay(port, url, timeout):
     return times[-1] if times else None
 
 
+def _country(port, timeout):
+    """Two-letter country the proxy's traffic comes out in, or "??" if the lookup fails."""
+    proxy = f"socks5h://127.0.0.1:{port}"
+    try:
+        r = requests.get(TRACE_URL, proxies={"http": proxy, "https": proxy}, timeout=timeout)
+        for line in r.text.splitlines():
+            if line.startswith("loc="):
+                return line[4:].strip() or "??"
+    except requests.RequestException:
+        pass
+    return "??"
+
+
 def run(outbounds, url, timeout, workers):
-    """outbounds: {key: xray_outbound}. Returns {key: delay_ms} for the ones that really pass traffic."""
+    """outbounds: {key: xray_outbound}. Returns {key: (delay_ms, country)} for the ones that really pass traffic."""
     if not XRAY:
         raise SystemExit("xray binary not found (put it on PATH or set XRAY_BIN)")
     ports = queue.Queue()
@@ -68,7 +82,8 @@ def run(outbounds, url, timeout, workers):
                            "outbounds": [outbound]}, f)
             proc = subprocess.Popen([XRAY, "run", "-c", cfg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
-                return key, (_delay(port, url, timeout) if _wait_port(port, proc) else None)
+                ms = _delay(port, url, timeout) if _wait_port(port, proc) else None
+                return key, (None if ms is None else (ms, _country(port, timeout)))
             finally:
                 proc.kill()
                 proc.wait()
@@ -79,9 +94,9 @@ def run(outbounds, url, timeout, workers):
 
     good = {}
     with ThreadPoolExecutor(workers) as ex:
-        for i, (key, ms) in enumerate(ex.map(one, outbounds.items()), 1):
-            if ms is not None:
-                good[key] = ms
+        for i, (key, res) in enumerate(ex.map(one, outbounds.items()), 1):
+            if res is not None:
+                good[key] = res
             if i % 100 == 0:
                 print(f"  tested {i}/{len(outbounds)}, alive so far {len(good)}")
     shutil.rmtree(tmp, ignore_errors=True)
