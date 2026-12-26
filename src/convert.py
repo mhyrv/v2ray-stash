@@ -83,14 +83,14 @@ def _vless(uri):
     if q.get("flow"):
         user["flow"] = q["flow"]
     return {"protocol": "vless",
-            "settings": {"vnext": [{"address": host, "port": port, "users": [user]}]},
+            "settings": {"address": host, "port": port, **user},
             "streamSettings": _stream(q.get("type", "tcp"), q.get("security", "none"), _opts(q))}
 
 
 def _trojan(uri):
     password, host, port, q = _split(uri)
     return {"protocol": "trojan",
-            "settings": {"servers": [{"address": host, "port": port, "password": password}]},
+            "settings": {"address": host, "port": port, "password": password},
             "streamSettings": _stream(q.get("type", "tcp"), q.get("security", "tls"), _opts(q))}
 
 
@@ -105,7 +105,7 @@ def _vmess(uri):
         q["seed"] = d.get("path", "")
     user = {"id": d["id"], "security": d.get("scy") or "auto"}
     return {"protocol": "vmess",
-            "settings": {"vnext": [{"address": d["add"], "port": int(d["port"]), "users": [user]}]},
+            "settings": {"address": d["add"], "port": int(d["port"]), **user},
             "streamSettings": _stream(net, d.get("tls", ""), _opts(q))}
 
 
@@ -125,8 +125,8 @@ def _ss(uri):
     method, password = info.split(":", 1)
     host, port = hostport.rsplit(":", 1)
     return {"protocol": "shadowsocks",
-            "settings": {"servers": [{"address": host.strip("[]"), "port": int(port),
-                                      "method": method, "password": password}]}}
+            "settings": {"address": host.strip("[]"), "port": int(port),
+                         "method": method, "password": password}}
 
 
 def to_outbound(uri):
