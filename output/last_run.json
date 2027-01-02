@@ -1,8 +1,8 @@
 {
-  "updated": "2027-01-02T14:37:47+00:00",
+  "updated": "2027-01-02T20:07:00+00:00",
   "window_hours": 24,
-  "posts_scanned": 103,
-  "candidates_tested": 585,
-  "alive": 257,
-  "published": 150
+  "posts_scanned": 91,
+  "candidates_tested": 400,
+  "alive": 217,
+  "published": 136
 }
